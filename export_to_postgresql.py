@@ -18,11 +18,11 @@ class BursaScraper:
         self.visited_urls = set()
         self.data = {}
         self.db_config = db_config or {
-            'host': '10.5.2.6',
+            'host': '',
             'port': '5432',
-            'dbname': 'EKLENTI',
-            'user': 'postgres',
-            'password': '1'
+            'dbname': '',
+            'user': '',
+            'password': ''
         }
 
     def parse_location_details(self, soup):
