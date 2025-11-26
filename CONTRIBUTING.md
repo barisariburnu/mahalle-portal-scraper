@@ -131,8 +131,8 @@ git push origin feature/your-feature-name
 
 1. **Fork and clone**:
 ```bash
-git clone https://github.com/YOUR-USERNAME/mahalleportal-scraper.git
-cd mahalleportal-scraper
+git clone https://github.com/YOUR-USERNAME/mahalle-portal-scraper.git
+cd mahalle-portal-scraper
 ```
 
 2. **Create virtual environment**:

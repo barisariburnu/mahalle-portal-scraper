@@ -60,5 +60,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configurable output directory
 - Configurable request delay for rate limiting
 
-[Unreleased]: https://github.com/barisariburnu/mahalleportal-scraper/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/barisariburnu/mahalleportal-scraper/releases/tag/v1.0.0
+[Unreleased]: https://github.com/barisariburnu/mahalle-portal-scraper/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/barisariburnu/mahalle-portal-scraper/releases/tag/v1.0.0
