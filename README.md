@@ -49,8 +49,8 @@ A powerful, asynchronous web scraper for extracting detailed neighborhood (mahal
 
 1. **Clone the repository**:
 ```bash
-git clone https://github.com/barisariburnu/mahalleportal-scraper.git
-cd mahalleportal-scraper
+git clone https://github.com/barisariburnu/mahalle-portal-scraper.git
+cd mahalle-portal-scraper
 ```
 
 2. **Create a virtual environment** (recommended):
