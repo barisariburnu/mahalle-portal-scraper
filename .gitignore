@@ -157,5 +157,10 @@ cython_debug/
 # PyCharm
 .idea/
 
-# Exports
-bursa_geojson
+# VSCode
+.vscode/
+
+# Output directories
+bursa_geojson/
+output_geojson/
+*.geojson

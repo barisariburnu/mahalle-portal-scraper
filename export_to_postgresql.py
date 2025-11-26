@@ -1,10 +1,14 @@
 import json
 import asyncio
 import sys
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
 if sys.platform == 'win32':
     from asyncio import WindowsSelectorEventLoopPolicy
     asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())
-from pathlib import Path
+
 import aiohttp
 from bs4 import BeautifulSoup
 import re
@@ -12,18 +16,40 @@ from urllib.parse import urljoin
 import psycopg
 from datetime import datetime
 
-class BursaScraper:
-    def __init__(self, base_url="https://www.mahalleportal.com", db_config=None):
-        self.base_url = base_url
+# Load environment variables
+load_dotenv()
+
+class NeighborhoodScraper:
+    """
+    A web scraper for extracting detailed neighborhood information from mahalleportal.com
+    and storing it in a PostgreSQL database with PostGIS support.
+    """
+    
+    def __init__(self, base_url=None, db_config=None, request_delay=1):
+        """
+        Initialize the scraper with configuration.
+        
+        Args:
+            base_url (str): Base URL for the portal. Defaults to env var BASE_URL.
+            db_config (dict): Database configuration. Defaults to env vars.
+            request_delay (int): Delay between requests in seconds.
+        """
+        self.base_url = base_url or os.getenv('BASE_URL', 'https://www.mahalleportal.com')
         self.visited_urls = set()
         self.data = {}
-        self.db_config = db_config or {
-            'host': '',
-            'port': '5432',
-            'dbname': '',
-            'user': '',
-            'password': ''
-        }
+        self.request_delay = request_delay or int(os.getenv('REQUEST_DELAY', 1))
+        
+        # Database configuration from env or parameter
+        if db_config:
+            self.db_config = db_config
+        else:
+            self.db_config = {
+                'host': os.getenv('DB_HOST', 'localhost'),
+                'port': os.getenv('DB_PORT', '5432'),
+                'dbname': os.getenv('DB_NAME', 'mahalle_db'),
+                'user': os.getenv('DB_USER', 'postgres'),
+                'password': os.getenv('DB_PASSWORD', '')
+            }
 
     def parse_location_details(self, soup):
         """Parse detailed location information from the soup"""
@@ -263,6 +289,7 @@ class BursaScraper:
                             AND district = %(district)s
                         """
                         await acur.execute(update_query, location_data)
+                        print(f"Updated: {location_data.get('name')}")
                     else:
                         # Insert new record
                         columns = list(location_data.keys())
@@ -274,12 +301,12 @@ class BursaScraper:
                             VALUES ({', '.join(v for v in values if v is not None)})
                         """
                         await acur.execute(insert_query, location_data)
+                        print(f"Inserted: {location_data.get('name')}")
                     
                     await aconn.commit()
                     
         except Exception as e:
             print(f"Database error: {str(e)}")
-            # Add detailed error logging
             print("Query params:", location_data)
 
     async def fetch_page(self, session, url):
@@ -317,25 +344,33 @@ class BursaScraper:
         return links
 
     async def crawl(self, start_url):
-        """Crawl through all districts and neighborhoods"""
+        """
+        Crawl through all districts and neighborhoods from the start URL.
+        
+        Args:
+            start_url (str): The URL to start crawling from (e.g., city page)
+        """
         async with aiohttp.ClientSession() as session:
             html = await self.fetch_page(session, start_url)
             if not html:
+                print(f"Failed to fetch start URL: {start_url}")
                 return
                 
             district_links = self.extract_links(html, self.base_url)
+            print(f"Found {len(district_links)} districts")
             
             for district_url, district_name in district_links:
-                print(f"Processing district: {district_name}")
+                print(f"\nProcessing district: {district_name}")
                 
                 district_html = await self.fetch_page(session, district_url)
                 if not district_html:
                     continue
                     
                 neighborhood_links = self.extract_links(district_html, self.base_url)
+                print(f"  Found {len(neighborhood_links)} neighborhoods")
                 
                 for neighborhood_url, neighborhood_name in neighborhood_links:
-                    print(f"Processing neighborhood: {neighborhood_name}")
+                    print(f"  Processing neighborhood: {neighborhood_name}")
                     
                     neighborhood_html = await self.fetch_page(session, neighborhood_url)
                     if not neighborhood_html:
@@ -346,11 +381,26 @@ class BursaScraper:
                     
                     await self.save_to_database(location_data)
                     
-                await asyncio.sleep(1)
+                # Rate limiting between districts
+                await asyncio.sleep(self.request_delay)
 
 async def main():
-    scraper = BursaScraper()
-    await scraper.crawl('https://www.mahalleportal.com/bursa')
+    """Main function to run the scraper"""
+    # Get city to scrape from env or default to bursa
+    start_city = os.getenv('START_CITY', 'bursa').lower()
+    base_url = os.getenv('BASE_URL', 'https://www.mahalleportal.com')
+    
+    # Initialize scraper
+    scraper = NeighborhoodScraper()
+    
+    # Start crawling
+    start_url = f"{base_url}/{start_city}"
+    print(f"Starting scraper for: {start_url}")
+    print(f"Database: {scraper.db_config['dbname']}@{scraper.db_config['host']}")
+    
+    await scraper.crawl(start_url)
+    
+    print("\n✅ Scraping completed!")
 
 if __name__ == "__main__":
     asyncio.run(main())
